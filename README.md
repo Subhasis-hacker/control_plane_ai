@@ -157,9 +157,9 @@ pip install -r requirements.txt
 
 # Create .env with your config
 cat > .env << EOF
-DATABASE_URL=postgresql://controlplane:controlplane@localhost:5432/controlplane
+DATABASE_URL=postgresql://user:password@localhost:5432/controlplane
 DEMO_MODE=true
-API_KEY=cp-demo-key-2024
+API_KEY=your-api-key-here
 GROQ_API_KEY=your_groq_key_here
 EOF
 
@@ -300,9 +300,9 @@ audit_logs         -- Every check creates an audit record
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DATABASE_URL` | `postgresql://controlplane:controlplane@localhost:5432/controlplane` | PostgreSQL connection string |
+| `DATABASE_URL` | `postgresql://user:password@localhost:5432/controlplane` | PostgreSQL connection string |
 | `DEMO_MODE` | `true` | Use canned LLM responses |
-| `API_KEY` | `cp-demo-key-2024` | API key for authenticated endpoints |
+| `API_KEY` | `your-api-key-here` | API key for authenticated endpoints |
 | `GROQ_API_KEY` | - | Groq API key for LLM calls |
 | `GEMINI_API_KEY` | - | Gemini API key (fallback) |
 | `CORS_ORIGINS` | `*` | Allowed CORS origins (comma-separated) |
