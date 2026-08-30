@@ -4,6 +4,22 @@ An AI content moderation and safety pipeline for detecting PII, bias, hallucinat
 
 ---
 
+## Description
+
+ControlPlane.ai is an open-source, enterprise-grade content safety platform designed for organizations deploying AI-powered applications at scale. As large language models become integral to customer support chatbots, internal HR assistants, healthcare Q&A systems, and document processing pipelines, the need for robust content moderation has never been greater. ControlPlane.ai addresses this challenge by providing a comprehensive, multi-layered detection framework that intercepts, analyzes, and governs every interaction between users and AI systems.
+
+At its core, ControlPlane.ai operates as a real-time proxy that sits between your application and the LLM provider. When a user submits a prompt, the system first generates a response via the configured LLM (Groq or Gemini), then immediately runs the output through five specialized detectors operating in parallel. The PII detector identifies eleven types of sensitive information including email addresses, phone numbers, Social Security numbers, credit card numbers (with Luhn validation), Aadhaar numbers, IP addresses, dates of birth, medical record numbers, and PAN card details. The bias detector employs a three-layer approach combining lexicon-based term matching, stereotypical sentence pattern recognition, and an optional AI judge for nuanced detection across gender, race, age, disability, religion, and socioeconomic categories. The hallucination detector flags fabricated facts, fake citations, and made-up statistics using LLM-based verification. The toxicity detector identifies threats, hate speech, harassment, and explicit content through keyword analysis and AI judgment. Finally, the policy detector enforces custom business rules configured per use case via JSONB documents.
+
+The decision engine aggregates scores from all detectors and applies configurable policy thresholds to determine the final action: ALLOW the response through, REDACT sensitive information, FLAG for human review, or BLOCK entirely. This tiered response system ensures that legitimate queries pass through while genuinely problematic content is intercepted, balancing safety with user experience.
+
+Every interaction is logged to PostgreSQL with full audit trails including detector results, risk levels, confidence scores, and reviewer decisions. The analytics dashboard provides real-time visibility into system performance with metrics on precision, recall, false positive rates, per-detector trigger rates, and time-series trends. The review queue enables human moderators to efficiently approve or reject flagged items, closing the feedback loop for continuous improvement.
+
+The platform supports multiple AI use cases with independent policies, allowing organizations to configure different safety thresholds for customer-facing chatbots versus internal tools. Policy versioning ensures changes are tracked and reversible. The simulator view lets operators test prompts against the full detection pipeline without creating audit records, making it easy to validate policy changes before deployment.
+
+Built with modern technologies including FastAPI for high-performance async APIs, React for an intuitive dashboard, PostgreSQL with JSONB and GIN indexes for flexible data storage, and Docker for consistent deployments, ControlPlane.ai is designed for production reliability. The entire system runs asynchronously with connection pooling, parallel detection, and graceful degradation when database connectivity is unavailable.
+
+Whether you are building a healthcare chatbot that must protect patient data, a customer support system that needs to filter toxic interactions, or an HR assistant that must prevent biased outputs, ControlPlane.ai provides the safety infrastructure to deploy AI responsibly and at scale.
+
 ## Architecture
 
 ```
