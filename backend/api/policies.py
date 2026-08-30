@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from backend import database
 
 
-router = APIRouter(prefix="/policies", tags=["policies"])
+router = APIRouter(prefix="/v1/policies", tags=["policies"])
 
 
 class PolicyUpdateRequest(BaseModel):
@@ -19,7 +19,7 @@ class PolicyUpdateRequest(BaseModel):
 
 @router.get("")
 async def list_policy_configs() -> dict[str, object]:
-    return {"items": await database.list_policies()}
+    return {"policies": await database.list_policies()}
 
 
 @router.get("/{policy_id}")

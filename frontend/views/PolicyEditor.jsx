@@ -3,14 +3,14 @@ import { API } from '../api';
 import { Badge, Toggle, Slider, Button, Card } from '../components/UI';
 import { useToast } from '../components/Toast';
 
-const DETECTOR_COLORS = { pii: '#818cf8', bias: '#f59e0b', hallucination: '#a78bfa', toxicity: '#ef4444', policy: '#10b981' };
+const DETECTOR_COLORS = { pii: 'var(--accent-redact)', bias: '#f59e0b', hallucination: 'var(--accent-hallucination)', toxicity: '#ef4444', policy: '#10b981' };
 const ACTIONS = ['ALLOW', 'REDACT', 'FLAG', 'BLOCK'];
 
 function DetectorRow({ name, config, onChange }) {
-  const color = DETECTOR_COLORS[name] || '#818cf8';
+  const color = DETECTOR_COLORS[name] || 'var(--accent-redact)';
   return (
     <div style={{
-      padding: '18px 0', borderBottom: '1px solid rgba(91,61,245,0.1)',
+      padding: '18px 0', borderBottom: '1px solid rgba(168,0,232,0.1)',
       display: 'grid', gridTemplateColumns: '140px 1fr 200px 140px', gap: 20, alignItems: 'center',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -32,7 +32,7 @@ function DetectorRow({ name, config, onChange }) {
             <button key={a} onClick={() => onChange({ ...config, action_on_trigger: a })} style={{
               padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif',
               background: config.action_on_trigger === a ? `rgba(${a === 'BLOCK' ? '239,68,68' : a === 'FLAG' ? '245,158,11' : a === 'REDACT' ? '129,140,248' : '16,185,129'},0.2)` : 'transparent',
-              color: config.action_on_trigger === a ? (a === 'BLOCK' ? '#ef4444' : a === 'FLAG' ? '#f59e0b' : a === 'REDACT' ? '#818cf8' : '#10b981') : 'var(--text-muted)',
+              color: config.action_on_trigger === a ? (a === 'BLOCK' ? '#ef4444' : a === 'FLAG' ? '#f59e0b' : a === 'REDACT' ? 'var(--accent-redact)' : '#10b981') : 'var(--text-muted)',
               border: `1px solid ${config.action_on_trigger === a ? 'currentColor' : 'var(--border)'}`,
               transition: 'all 0.15s',
             }}>{a}</button>
@@ -54,12 +54,27 @@ export default function PolicyEditor() {
   const showToast = useToast();
 
   useEffect(() => {
-    API.getPolicies().then(r => { setPolicies(r.policies); selectPolicy(r.policies[0]) }).catch(console.error);
+    API.getPolicies().then(r => {
+      const list = (r.policies || []).map(p => ({
+        ...p,
+        is_active: p.enabled,
+        applicable_geographies: (() => {
+          try {
+            const cfg = typeof p.config_json === 'string' ? JSON.parse(p.config_json) : (p.config_json || {});
+            return cfg.blocked_topics ? ['global'] : ['global'];
+          } catch { return ['global']; }
+        })(),
+        applicable_use_cases: p.use_case_name ? [p.use_case_name] : [],
+        config_json: typeof p.config_json === 'string' ? JSON.parse(p.config_json) : (p.config_json || {}),
+      }));
+      setPolicies(list);
+      if (list.length) selectPolicy(list[0]);
+    }).catch(console.error);
   }, []);
 
   const selectPolicy = (p) => {
     setSelected(p);
-    setConfig(JSON.parse(JSON.stringify(p.config_json)));
+    setConfig(typeof p.config_json === 'string' ? JSON.parse(p.config_json) : JSON.parse(JSON.stringify(p.config_json || {})));
   };
 
   const handleSave = async () => {
@@ -79,7 +94,7 @@ export default function PolicyEditor() {
             glow={selected?.id === p.id}
             style={{
               padding: '16px 20px', cursor: 'pointer',
-              background: selected?.id === p.id ? 'rgba(91,61,245,0.15)' : 'rgba(14,14,42,0.8)',
+              background: selected?.id === p.id ? 'rgba(168,0,232,0.15)' : 'rgba(252,242,252,0.8)',
               transition: 'all 0.2s',
             }}
           >
@@ -89,7 +104,7 @@ export default function PolicyEditor() {
             </div>
             <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 10 }}>{p.description}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-              {p.applicable_geographies.map(g => <span key={g} style={{ fontSize: 10, padding: '1px 6px', borderRadius: 4, background: 'rgba(91,61,245,0.12)', color: 'var(--primary-light)', border: '1px solid rgba(91,61,245,0.2)' }}>{g}</span>)}
+              {p.applicable_geographies.map(g => <span key={g} style={{ fontSize: 10, padding: '1px 6px', borderRadius: 4, background: 'rgba(168,0,232,0.12)', color: 'var(--primary-light)', border: '1px solid rgba(168,0,232,0.2)' }}>{g}</span>)}
             </div>
           </Card>
         ))}
@@ -133,7 +148,7 @@ export default function PolicyEditor() {
                     padding: '8px 16px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif',
                     background: config.aggregation === agg ? 'var(--primary-subtle)' : 'transparent',
                     color: config.aggregation === agg ? 'var(--lilac)' : 'var(--text-muted)',
-                    border: `1px solid ${config.aggregation === agg ? 'rgba(91,61,245,0.35)' : 'var(--border)'}`,
+                    border: `1px solid ${config.aggregation === agg ? 'rgba(168,0,232,0.35)' : 'var(--border)'}`,
                     transition: 'all 0.15s',
                   }}>{agg.replace('_', ' ')}</button>
                 ))}
@@ -146,7 +161,7 @@ export default function PolicyEditor() {
                 onChange={e => setConfig(p => ({ ...p, block_response: e.target.value }))}
                 style={{
                   width: '100%', padding: '10px 14px', borderRadius: 8, fontSize: 13,
-                  background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(91,61,245,0.2)',
+                  background: 'rgba(54,26,72,0.04)', border: '1px solid rgba(168,0,232,0.2)',
                   color: 'var(--text-primary)', outline: 'none', fontFamily: 'Inter, sans-serif',
                 }}
               />

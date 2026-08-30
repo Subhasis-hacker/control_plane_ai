@@ -49,6 +49,7 @@ class AuditLogger:
         use_case_id: str | None,
         policy_id: str | None,
         metadata: dict[str, Any] | None = None,
+        response_preview: str = "",
     ) -> dict[str, Any]:
         latency_ms = int((time.perf_counter() - self.started_at) * 1000)
         return await database.insert_audit_log(
@@ -63,4 +64,5 @@ class AuditLogger:
             detector_results=self.to_json_string(detector_results),
             metadata=self.to_json_string(metadata or {}),
             latency_ms=latency_ms,
+            response_preview=response_preview,
         )

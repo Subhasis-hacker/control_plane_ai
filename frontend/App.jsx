@@ -43,13 +43,13 @@ export default function App() {
             <div style={{
               position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 0,
               backgroundImage: `
-                linear-gradient(rgba(91,61,245,0.04) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(91,61,245,0.04) 1px, transparent 1px)
+                linear-gradient(rgba(168,0,232,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(168,0,232,0.04) 1px, transparent 1px)
               `,
               backgroundSize: '48px 48px',
             }} />
             {/* Glow orbs */}
-            <div style={{ position: 'fixed', top: '10%', right: '20%', width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle, rgba(91,61,245,0.08) 0%, transparent 70%)', pointerEvents: 'none', zIndex: 0 }} />
+            <div style={{ position: 'fixed', top: '10%', right: '20%', width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle, rgba(168,0,232,0.08) 0%, transparent 70%)', pointerEvents: 'none', zIndex: 0 }} />
             <div style={{ position: 'fixed', bottom: '20%', left: '30%', width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(167,139,250,0.06) 0%, transparent 70%)', pointerEvents: 'none', zIndex: 0 }} />
 
             <div style={{ position: 'relative', zIndex: 1 }}>
@@ -63,9 +63,9 @@ export default function App() {
           {/* Status bar */}
           <footer style={{
             position: 'fixed', bottom: 0, left: 240, right: 0,
-            height: 32, background: 'rgba(10,10,28,0.95)',
+            height: 32, background: 'rgba(255,251,253,0.95)',
             backdropFilter: 'blur(12px)',
-            borderTop: '1px solid rgba(91,61,245,0.12)',
+            borderTop: '1px solid rgba(168,0,232,0.12)',
             display: 'flex', alignItems: 'center', gap: 10, padding: '0 24px',
             fontSize: 11, color: 'var(--text-muted)', zIndex: 50,
           }}>

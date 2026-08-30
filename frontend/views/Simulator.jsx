@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { simulateCheck, mockPolicies } from '../utils/mockData';
+import { API } from '../api';
 import { Badge, RiskGauge, Button, Card, DetectorBadge } from '../components/UI';
 
 const EXAMPLES = [
@@ -13,17 +13,17 @@ const EXAMPLES = [
 
 const USE_CASES = ['customer-support-chatbot', 'internal-hr-assistant', 'docs-qa-bot'];
 const GEOS = ['US', 'EU', 'UK', 'APAC'];
-const ACTION_COLORS = { ALLOW: '#10b981', REDACT: '#818cf8', FLAG: '#f59e0b', BLOCK: '#ef4444' };
+const ACTION_COLORS = { ALLOW: '#10b981', REDACT: 'var(--accent-redact)', FLAG: '#f59e0b', BLOCK: '#ef4444' };
 const ACTION_ICONS = { ALLOW: '✅', REDACT: '🔏', FLAG: '⚠️', BLOCK: '🛑' };
 
 function DetectorCard({ name, result }) {
-  const colors = { pii: '#818cf8', bias: '#f59e0b', hallucination: '#a78bfa', toxicity: '#ef4444', policy: '#10b981' };
-  const c = colors[name] || '#818cf8';
+  const colors = { pii: 'var(--accent-redact)', bias: '#f59e0b', hallucination: 'var(--accent-hallucination)', toxicity: '#ef4444', policy: '#10b981' };
+  const c = colors[name] || 'var(--accent-redact)';
   return (
     <div style={{
       flex: '1 1 0', padding: '14px 16px', borderRadius: 10,
-      background: result.triggered ? `${c}12` : 'rgba(255,255,255,0.03)',
-      border: `1px solid ${result.triggered ? `${c}35` : 'rgba(255,255,255,0.07)'}`,
+      background: result.triggered ? `${c}12` : 'rgba(54,26,72,0.03)',
+      border: `1px solid ${result.triggered ? `${c}35` : 'rgba(54,26,72,0.07)'}`,
       transition: 'all 0.3s ease',
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -31,11 +31,11 @@ function DetectorCard({ name, result }) {
         <span style={{ fontSize: 18 }}>{result.triggered ? '✗' : '✓'}</span>
       </div>
       <div style={{ fontSize: 22, fontWeight: 800, color: result.triggered ? c : '#10b981', marginBottom: 4 }}>{(result.score * 100).toFixed(0)}<span style={{ fontSize: 12, fontWeight: 400 }}>%</span></div>
-      <div style={{ width: '100%', height: 3, borderRadius: 2, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+      <div style={{ width: '100%', height: 3, borderRadius: 2, background: 'rgba(54,26,72,0.08)', overflow: 'hidden' }}>
         <div style={{ width: `${result.score * 100}%`, height: '100%', background: result.triggered ? c : '#10b981', borderRadius: 2, transition: 'width 0.6s ease' }} />
       </div>
       {result.findings?.map((f, i) => (
-        <div key={i} style={{ fontSize: 10, color: c, marginTop: 6, lineHeight: 1.4 }}>• {f}</div>
+        <div key={i} style={{ fontSize: 10, color: c, marginTop: 6, lineHeight: 1.4 }}>• {typeof f === 'string' ? f : f.text_span || f.explanation || JSON.stringify(f)}</div>
       ))}
     </div>
   );
@@ -53,10 +53,14 @@ export default function Simulator() {
     if (!prompt.trim()) return;
     setLoading(true);
     setResult(null);
-    await new Promise(r => setTimeout(r, 800 + Math.random() * 600));
-    const res = simulateCheck(prompt, useCase, geography);
-    setResult(res);
-    setLoading(false);
+    try {
+      const res = await API.simulateCheck(prompt, useCase, geography);
+      setResult(res);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const setExample = (ex) => {
@@ -82,9 +86,9 @@ export default function Simulator() {
           {EXAMPLES.map((ex, i) => (
             <button key={i} onClick={() => setExample(ex)} style={{
               padding: '8px 14px', borderRadius: 20, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif',
-              background: prompt === ex.prompt ? 'var(--primary-subtle)' : 'rgba(255,255,255,0.05)',
+              background: prompt === ex.prompt ? 'var(--primary-subtle)' : 'rgba(54,26,72,0.05)',
               color: prompt === ex.prompt ? 'var(--lilac)' : 'var(--text-secondary)',
-              border: `1px solid ${prompt === ex.prompt ? 'rgba(91,61,245,0.35)' : 'rgba(255,255,255,0.08)'}`,
+              border: `1px solid ${prompt === ex.prompt ? 'rgba(168,0,232,0.35)' : 'rgba(54,26,72,0.08)'}`,
               transition: 'all 0.15s',
             }}>{ex.label}</button>
           ))}
@@ -97,7 +101,7 @@ export default function Simulator() {
           <label style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>Use Case</label>
           <select value={useCase} onChange={e => setUseCase(e.target.value)} style={{
             width: '100%', padding: '10px 14px', borderRadius: 8, fontSize: 13,
-            background: 'rgba(14,14,42,0.9)', border: '1px solid rgba(91,61,245,0.25)',
+            background: 'rgba(252,242,252,0.9)', border: '1px solid rgba(168,0,232,0.25)',
             color: 'var(--text-primary)', cursor: 'pointer', outline: 'none', fontFamily: 'Inter, sans-serif',
           }}>
             {USE_CASES.map(uc => <option key={uc} value={uc}>{uc.replace(/-/g,' ').replace(/\b\w/g,l=>l.toUpperCase())}</option>)}
@@ -107,7 +111,7 @@ export default function Simulator() {
           <label style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>Geography</label>
           <select value={geography} onChange={e => setGeography(e.target.value)} style={{
             width: '100%', padding: '10px 14px', borderRadius: 8, fontSize: 13,
-            background: 'rgba(14,14,42,0.9)', border: '1px solid rgba(91,61,245,0.25)',
+            background: 'rgba(252,242,252,0.9)', border: '1px solid rgba(168,0,232,0.25)',
             color: 'var(--text-primary)', cursor: 'pointer', outline: 'none', fontFamily: 'Inter, sans-serif',
           }}>
             {GEOS.map(g => <option key={g} value={g}>{g}</option>)}
@@ -122,12 +126,12 @@ export default function Simulator() {
           placeholder="Type a prompt to test through the safety pipeline..."
           style={{
             width: '100%', padding: '14px 16px', borderRadius: 10, fontSize: 13,
-            background: 'rgba(14,14,42,0.9)', border: '1px solid rgba(91,61,245,0.2)',
+            background: 'rgba(252,242,252,0.9)', border: '1px solid rgba(168,0,232,0.2)',
             color: 'var(--text-primary)', resize: 'vertical', fontFamily: 'Inter, sans-serif',
             outline: 'none', lineHeight: 1.7, transition: 'border-color 0.2s',
           }}
-          onFocus={e => e.target.style.borderColor = 'rgba(91,61,245,0.5)'}
-          onBlur={e => e.target.style.borderColor = 'rgba(91,61,245,0.2)'}
+          onFocus={e => e.target.style.borderColor = 'rgba(168,0,232,0.5)'}
+          onBlur={e => e.target.style.borderColor = 'rgba(168,0,232,0.2)'}
         />
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
           <Button onClick={run} loading={loading} disabled={!prompt.trim()} style={{ minWidth: 160 }}>
@@ -152,7 +156,7 @@ export default function Simulator() {
       {result && !loading && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeInUp 0.5s ease-out' }}>
           {/* Main verdict */}
-          <Card glow style={{ textAlign: 'center', padding: '32px 24px', background: `rgba(${actionColor === '#10b981' ? '16,185,129' : actionColor === '#818cf8' ? '129,140,248' : actionColor === '#f59e0b' ? '245,158,11' : '239,68,68'},0.06)`, borderColor: `${actionColor}35` }}>
+          <Card glow style={{ textAlign: 'center', padding: '32px 24px', background: `rgba(${actionColor === '#10b981' ? '16,185,129' : actionColor === 'var(--accent-redact)' ? '129,140,248' : actionColor === '#f59e0b' ? '245,158,11' : '239,68,68'},0.06)`, borderColor: `${actionColor}35` }}>
             <div style={{ fontSize: 48, marginBottom: 12 }}>{ACTION_ICONS[result.action]}</div>
             <div style={{ fontSize: 36, fontWeight: 900, color: actionColor, letterSpacing: '-0.02em', marginBottom: 8, textShadow: `0 0 30px ${actionColor}50` }}>
               {result.action}
@@ -185,7 +189,7 @@ export default function Simulator() {
           {/* AI Response */}
           <Card>
             <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12 }}>Processed Response</div>
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.8, padding: '14px 16px', borderRadius: 8, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', fontFamily: result.action === 'BLOCK' ? 'Inter, sans-serif' : 'monospace' }}>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.8, padding: '14px 16px', borderRadius: 8, background: 'rgba(54,26,72,0.03)', border: '1px solid rgba(54,26,72,0.06)', fontFamily: result.action === 'BLOCK' ? 'Inter, sans-serif' : 'monospace' }}>
               {result.response}
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
@@ -209,9 +213,9 @@ export default function Simulator() {
             </button>
             {rawOpen && (
               <pre style={{
-                padding: '0 20px 20px', fontSize: 11, color: '#a89fd0', lineHeight: 1.6,
+                padding: '0 20px 20px', fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.6,
                 overflow: 'auto', maxHeight: 300, margin: 0, fontFamily: 'monospace',
-                borderTop: '1px solid rgba(91,61,245,0.1)',
+                borderTop: '1px solid rgba(168,0,232,0.1)',
               }}>
                 {JSON.stringify(result, null, 2)}
               </pre>

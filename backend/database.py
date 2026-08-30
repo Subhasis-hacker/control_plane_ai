@@ -47,17 +47,29 @@ def records_to_dicts(records: list[asyncpg.Record]) -> list[dict[str, Any]]:
     return [item for record in records if (item := record_to_dict(record)) is not None]
 
 
+_db_available = False
+
+
 async def get_pool() -> asyncpg.Pool:
-    global _pool
+    global _pool, _db_available
     if _pool is None:
-        settings = get_settings()
-        _pool = await asyncpg.create_pool(
-            dsn=settings.database_url,
-            min_size=1,
-            max_size=10,
-            command_timeout=30,
-        )
+        try:
+            settings = get_settings()
+            _pool = await asyncpg.create_pool(
+                dsn=settings.database_url,
+                min_size=1,
+                max_size=10,
+                command_timeout=5,
+            )
+            _db_available = True
+        except Exception:
+            _db_available = False
+            return None
     return _pool
+
+
+def is_db_available() -> bool:
+    return _db_available
 
 
 async def close_pool() -> None:
@@ -116,6 +128,8 @@ async def create_use_case(
 
 async def list_use_cases(pool: asyncpg.Pool | None = None) -> list[dict[str, Any]]:
     active_pool = pool or await get_pool()
+    if not active_pool:
+        return []
     async with active_pool.acquire() as conn:
         records = await conn.fetch(
             """
@@ -139,6 +153,8 @@ async def list_use_cases(pool: asyncpg.Pool | None = None) -> list[dict[str, Any
 
 async def get_use_case_by_slug(slug: str, pool: asyncpg.Pool | None = None) -> dict[str, Any] | None:
     active_pool = pool or await get_pool()
+    if not active_pool:
+        return None
     async with active_pool.acquire() as conn:
         record = await conn.fetchrow("SELECT * FROM use_cases WHERE slug = $1", slug)
     return record_to_dict(record)
@@ -179,6 +195,8 @@ async def create_policy(
 
 async def list_policies(pool: asyncpg.Pool | None = None) -> list[dict[str, Any]]:
     active_pool = pool or await get_pool()
+    if not active_pool:
+        return []
     async with active_pool.acquire() as conn:
         records = await conn.fetch(
             """
@@ -193,6 +211,8 @@ async def list_policies(pool: asyncpg.Pool | None = None) -> list[dict[str, Any]
 
 async def get_policy(policy_id: str, pool: asyncpg.Pool | None = None) -> dict[str, Any] | None:
     active_pool = pool or await get_pool()
+    if not active_pool:
+        return None
     async with active_pool.acquire() as conn:
         record = await conn.fetchrow(
             """
@@ -208,6 +228,8 @@ async def get_policy(policy_id: str, pool: asyncpg.Pool | None = None) -> dict[s
 
 async def get_policy_for_use_case(use_case_id: str, pool: asyncpg.Pool | None = None) -> dict[str, Any] | None:
     active_pool = pool or await get_pool()
+    if not active_pool:
+        return None
     async with active_pool.acquire() as conn:
         record = await conn.fetchrow(
             """
@@ -229,6 +251,8 @@ async def update_policy_config(
     pool: asyncpg.Pool | None = None,
 ) -> dict[str, Any] | None:
     active_pool = pool or await get_pool()
+    if not active_pool:
+        return None
     async with active_pool.acquire() as conn:
         record = await conn.fetchrow(
             """
@@ -261,6 +285,7 @@ async def insert_audit_log(
     metadata: dict[str, Any] | str | None = None,
     latency_ms: int = 0,
     review_status: str | None = None,
+    response_preview: str = "",
     pool: asyncpg.Pool | None = None,
 ) -> dict[str, Any]:
     active_pool = pool or await get_pool()
@@ -270,11 +295,13 @@ async def insert_audit_log(
             """
             INSERT INTO audit_logs (
                 use_case_id, policy_id, user_id, prompt_hash, prompt_preview, action,
-                risk_level, confidence, detector_results, metadata, latency_ms, review_status
+                risk_level, confidence, detector_results, metadata, latency_ms, review_status,
+                response_preview
             )
             VALUES (
                 $1::uuid, $2::uuid, $3, $4, $5, $6::control_action,
-                $7::risk_level, $8, $9::jsonb, $10::jsonb, $11, $12::review_status
+                $7::risk_level, $8, $9::jsonb, $10::jsonb, $11, $12::review_status,
+                $13
             )
             RETURNING *
             """,
@@ -290,6 +317,7 @@ async def insert_audit_log(
             to_json(metadata or {}),
             int(latency_ms),
             normalized_review_status,
+            (response_preview or "")[:500],
         )
     item = record_to_dict(record)
     if item is None:
@@ -299,14 +327,20 @@ async def insert_audit_log(
 
 async def get_dashboard_overview(pool: asyncpg.Pool | None = None) -> dict[str, Any]:
     active_pool = pool or await get_pool()
+    if not active_pool:
+        return {
+            "trust_score": 0,
+            "total_interactions": 0,
+            "detection_rate": 0,
+            "avg_latency_ms": 0,
+            "action_distribution": {},
+            "detector_trigger_rates": {},
+            "use_case_summaries": [],
+            "recent_flags": [],
+        }
     async with active_pool.acquire() as conn:
         row = await conn.fetchrow(
             """
-            WITH recent AS (
-                SELECT *
-                FROM audit_logs
-                WHERE created_at >= NOW() - INTERVAL '24 hours'
-            )
             SELECT
                 COUNT(*)::INT AS total_checks,
                 COUNT(*) FILTER (WHERE action = 'allow')::INT AS allowed,
@@ -322,22 +356,131 @@ async def get_dashboard_overview(pool: asyncpg.Pool | None = None) -> dict[str, 
                     WHEN action = 'block' AND risk_level = 'critical' THEN 35
                     ELSE 45
                 END), 100)::DOUBLE PRECISION AS trust_score
-            FROM recent
+            FROM audit_logs
+            WHERE created_at >= NOW() - INTERVAL '24 hours'
             """
         )
+        uc_rows = await conn.fetch(
+            """
+            SELECT
+                uc.id,
+                uc.name,
+                uc.slug,
+                COUNT(al.id)::INT AS count,
+                COUNT(al.id) FILTER (WHERE al.action = 'allow')::INT AS allowed,
+                COUNT(al.id) FILTER (WHERE al.action = 'block')::INT AS blocked,
+                COUNT(al.id) FILTER (WHERE al.action = 'review')::INT AS in_review,
+                COUNT(al.id) FILTER (WHERE al.action = 'redact')::INT AS redacted,
+                COALESCE(
+                    (SELECT al2.risk_level FROM audit_logs al2
+                     WHERE al2.use_case_id = uc.id AND al2.created_at >= NOW() - INTERVAL '24 hours'
+                     ORDER BY al2.confidence DESC LIMIT 1),
+                    'low'
+                ) AS risk_level
+            FROM use_cases uc
+            LEFT JOIN audit_logs al ON al.use_case_id = uc.id AND al.created_at >= NOW() - INTERVAL '24 hours'
+            GROUP BY uc.id, uc.name, uc.slug
+            ORDER BY count DESC
+            """
+        )
+        flag_rows = await conn.fetch(
+            """
+            SELECT
+                al.id,
+                al.prompt_preview,
+                al.action,
+                al.risk_level,
+                al.confidence AS risk_score,
+                al.created_at AS timestamp,
+                al.detector_results
+            FROM audit_logs al
+            WHERE al.action IN ('block', 'review', 'redact')
+              AND al.created_at >= NOW() - INTERVAL '24 hours'
+            ORDER BY al.created_at DESC
+            LIMIT 20
+            """
+        )
+        detector_rows = await conn.fetch(
+            """
+            SELECT detector_results FROM audit_logs
+            WHERE created_at >= NOW() - INTERVAL '24 hours'
+            """
+        )
+
     data = record_to_dict(row) or {}
     total_checks = int(data.get("total_checks", 0))
     data["trust_score"] = round(float(data.get("trust_score", 100)), 2)
     data["avg_latency_ms"] = round(float(data.get("avg_latency_ms", 0)), 2)
-    data["intervention_rate"] = round(
+    data["total_interactions"] = total_checks
+    data["detection_rate"] = round(
         ((int(data.get("blocked", 0)) + int(data.get("in_review", 0)) + int(data.get("redacted", 0))) / total_checks) * 100,
         2,
     ) if total_checks else 0.0
+
+    data["action_distribution"] = {
+        "ALLOW": int(data.get("allowed", 0)),
+        "BLOCK": int(data.get("blocked", 0)),
+        "REVIEW": int(data.get("in_review", 0)),
+        "REDACT": int(data.get("redacted", 0)),
+    }
+
+    detector_counts: dict[str, int] = {}
+    detector_triggers: dict[str, int] = {"pii": 0, "bias": 0, "hallucination": 0, "toxicity": 0, "policy": 0}
+    for dr in detector_rows:
+        results = dict(dr) if dr and dr.get("detector_results") else {}
+        dr_val = dr.get("detector_results") if dr else None
+        if isinstance(dr_val, str):
+            import json as _json
+            try:
+                dr_val = _json.loads(dr_val)
+            except Exception:
+                dr_val = {}
+        if isinstance(dr_val, dict):
+            for det_name, det_info in dr_val.items():
+                detector_counts[det_name] = detector_counts.get(det_name, 0) + 1
+                if isinstance(det_info, dict) and det_info.get("triggered"):
+                    detector_triggers[det_name] = detector_triggers.get(det_name, 0) + 1
+    data["detector_trigger_rates"] = {
+        name: round((detector_triggers.get(name, 0) / max(total_checks, 1)) * 100, 1)
+        for name in ("pii", "bias", "hallucination", "toxicity", "policy")
+    }
+
+    data["use_case_summaries"] = [
+        {
+            "id": str(uc["id"]),
+            "name": uc["name"],
+            "slug": uc["slug"],
+            "count": int(uc["count"]),
+            "risk_level": uc.get("risk_level", "low"),
+            "actions": {
+                "ALLOW": int(uc["allowed"]),
+                "BLOCK": int(uc["blocked"]),
+                "REVIEW": int(uc["in_review"]),
+                "REDACT": int(uc["redacted"]),
+            },
+        }
+        for uc in uc_rows
+    ]
+
+    data["recent_flags"] = [
+        {
+            "id": str(f["id"]),
+            "prompt_preview": f["prompt_preview"],
+            "action": f["action"].upper(),
+            "risk_level": f["risk_level"],
+            "risk_score": float(f["risk_score"]),
+            "timestamp": f["timestamp"].isoformat() if f.get("timestamp") else "",
+        }
+        for f in flag_rows
+    ]
+
     return data
 
 
 async def get_live_feed(limit: int = 25, pool: asyncpg.Pool | None = None) -> list[dict[str, Any]]:
     active_pool = pool or await get_pool()
+    if not active_pool:
+        return []
     async with active_pool.acquire() as conn:
         records = await conn.fetch(
             """
@@ -357,6 +500,8 @@ async def get_live_feed(limit: int = 25, pool: asyncpg.Pool | None = None) -> li
 
 async def get_review_queue(limit: int = 50, pool: asyncpg.Pool | None = None) -> list[dict[str, Any]]:
     active_pool = pool or await get_pool()
+    if not active_pool:
+        return []
     async with active_pool.acquire() as conn:
         records = await conn.fetch(
             """
@@ -379,21 +524,31 @@ async def submit_review_decision(
     pool: asyncpg.Pool | None = None,
 ) -> dict[str, Any] | None:
     normalized_decision = decision.lower().strip()
-    if normalized_decision not in {"approved", "rejected"}:
-        raise ValueError("decision must be approved or rejected")
+    decision_map = {
+        "approved": "approved",
+        "rejected": "rejected",
+        "false_positive": "approved",
+        "correct_block": "rejected",
+        "correct_flag": "approved",
+        "needs_escalation": "rejected",
+    }
+    review_status = decision_map.get(normalized_decision, "approved")
     active_pool = pool or await get_pool()
+    if not active_pool:
+        return None
     async with active_pool.acquire() as conn:
         record = await conn.fetchrow(
             """
             UPDATE audit_logs
             SET review_status = $2::review_status,
-                review_decision = $2,
-                reviewer = $3,
+                review_decision = $3,
+                reviewer = $4,
                 reviewed_at = NOW()
             WHERE id = $1::uuid AND review_status = 'pending'
             RETURNING *
             """,
             audit_log_id,
+            review_status,
             normalized_decision,
             reviewer,
         )
@@ -402,6 +557,8 @@ async def submit_review_decision(
 
 async def get_time_series_metrics(hours: int = 24, pool: asyncpg.Pool | None = None) -> list[dict[str, Any]]:
     active_pool = pool or await get_pool()
+    if not active_pool:
+        return []
     bounded_hours = max(1, min(hours, 168))
     async with active_pool.acquire() as conn:
         records = await conn.fetch(
@@ -426,6 +583,8 @@ async def get_time_series_metrics(hours: int = 24, pool: asyncpg.Pool | None = N
 
 async def get_detector_breakdown(pool: asyncpg.Pool | None = None) -> list[dict[str, Any]]:
     active_pool = pool or await get_pool()
+    if not active_pool:
+        return []
     async with active_pool.acquire() as conn:
         records = await conn.fetch(
             """

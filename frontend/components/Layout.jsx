@@ -38,9 +38,9 @@ export function Sidebar({ active, onNavigate, reviewCount = 0 }) {
     <aside style={{
       width: 240,
       minHeight: '100vh',
-      background: 'rgba(10,10,28,0.95)',
+      background: 'var(--primary)',
       backdropFilter: 'blur(20px)',
-      borderRight: '1px solid rgba(91,61,245,0.15)',
+      borderRight: '1px solid rgba(255,255,255,0.15)',
       display: 'flex',
       flexDirection: 'column',
       flexShrink: 0,
@@ -51,22 +51,22 @@ export function Sidebar({ active, onNavigate, reviewCount = 0 }) {
       zIndex: 100,
     }}>
       {/* Brand */}
-      <div style={{ padding: '24px 20px 20px', borderBottom: '1px solid rgba(91,61,245,0.12)' }}>
+      <div style={{ padding: '24px 20px 20px', borderBottom: '1px solid rgba(255,255,255,0.12)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{
             width: 34, height: 34,
-            background: 'linear-gradient(135deg, #5B3DF5, #7B62F7)',
+            background: 'linear-gradient(135deg, #A800E8, #7B62F7)',
             borderRadius: 8,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 0 16px rgba(91,61,245,0.5)',
+            boxShadow: '0 0 16px rgba(168,0,232,0.5)',
           }}>
-            <svg width="18" height="18" fill="none" stroke="#E8DEFF" strokeWidth="2" viewBox="0 0 24 24">
+            <svg width="18" height="18" fill="none" stroke="#fff" strokeWidth="2" viewBox="0 0 24 24">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             </svg>
           </div>
           <div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--lilac)' }}>ControlPlane</div>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>AI Safety</div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>ControlPlane</div>
+            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.7)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>AI Safety</div>
           </div>
         </div>
       </div>
@@ -82,17 +82,17 @@ export function Sidebar({ active, onNavigate, reviewCount = 0 }) {
               style={{
                 display: 'flex', alignItems: 'center', gap: 12,
                 padding: '10px 14px', borderRadius: 8,
-                background: isActive ? 'rgba(91,61,245,0.18)' : 'transparent',
-                color: isActive ? 'var(--lilac)' : 'var(--text-secondary)',
-                border: isActive ? '1px solid rgba(91,61,245,0.3)' : '1px solid transparent',
+                background: isActive ? 'rgba(255,255,255,0.15)' : 'transparent',
+                color: isActive ? '#fff' : 'rgba(255,255,255,0.7)',
+                border: isActive ? '1px solid rgba(255,255,255,0.25)' : '1px solid transparent',
                 cursor: 'pointer', width: '100%', textAlign: 'left',
                 fontSize: 13, fontWeight: isActive ? 600 : 500,
                 transition: 'all 0.15s ease',
                 fontFamily: 'Inter, sans-serif',
-                boxShadow: isActive ? '0 0 16px rgba(91,61,245,0.12)' : 'none',
+                boxShadow: isActive ? '0 0 16px rgba(168,0,232,0.12)' : 'none',
               }}
-              onMouseEnter={e => { if (!isActive) { e.currentTarget.style.background = 'rgba(91,61,245,0.08)'; e.currentTarget.style.color = 'var(--text-primary)'; }}}
-              onMouseLeave={e => { if (!isActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-secondary)'; }}}
+              onMouseEnter={e => { if (!isActive) { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = '#fff'; }}}
+              onMouseLeave={e => { if (!isActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(255,255,255,0.7)'; }}}
             >
               <span style={{ opacity: isActive ? 1 : 0.7, flexShrink: 0 }}>{item.icon}</span>
               <span style={{ flex: 1 }}>{item.label}</span>
@@ -111,10 +111,10 @@ export function Sidebar({ active, onNavigate, reviewCount = 0 }) {
       </nav>
 
       {/* Footer */}
-      <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(91,61,245,0.12)' }}>
+      <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255,255,255,0.12)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#10b981', boxShadow: '0 0 8px rgba(16,185,129,0.6)', animation: 'pulse 2s infinite' }} />
-          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>All systems operational</span>
+          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)' }}>All systems operational</span>
         </div>
       </div>
     </aside>
@@ -129,9 +129,9 @@ export function TopBar({ view }) {
   return (
     <header style={{
       position: 'sticky', top: 0, zIndex: 50,
-      background: 'rgba(10,10,28,0.9)',
+      background: 'rgba(255,251,253,0.9)',
       backdropFilter: 'blur(16px)',
-      borderBottom: '1px solid rgba(91,61,245,0.12)',
+      borderBottom: '1px solid rgba(168,0,232,0.12)',
       padding: '0 28px',
       height: 60,
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -143,10 +143,10 @@ export function TopBar({ view }) {
         </div>
         <div style={{
           width: 32, height: 32, borderRadius: '50%',
-          background: 'linear-gradient(135deg, #5B3DF5, #a78bfa)',
+          background: 'linear-gradient(135deg, #A800E8, var(--accent-hallucination))',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 13, fontWeight: 700, color: '#fff',
-          boxShadow: '0 0 12px rgba(91,61,245,0.4)',
+          boxShadow: '0 0 12px rgba(168,0,232,0.4)',
         }}>A</div>
       </div>
     </header>

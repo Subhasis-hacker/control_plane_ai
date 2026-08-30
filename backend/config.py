@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     )
     gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
     demo_mode: bool = Field(default=True, alias="DEMO_MODE")
+    groq_api_key: str = Field(default="", alias="GROQ_API_KEY")
     api_key: str = Field(default="cp-demo-key-2024", alias="API_KEY")
     cors_origins: list[str] = Field(default_factory=lambda: ["*"], alias="CORS_ORIGINS")
     auto_seed: bool = Field(default=True, alias="AUTO_SEED")

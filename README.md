@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # ControlPlane.ai
 
 A content moderation and detection pipeline for identifying PII, bias, and policy violations in text.
@@ -60,6 +59,3 @@ All detectors share these Pydantic models from `backend.detectors.base`:
 | `DetectionContext` | Geography/use-case context passed to detectors |
 | `PolicyConfig` | Full policy configuration for a use case |
 | `CheckDecision` | Final decision from DecisionEngine |
-=======
-# control_plane_ai
->>>>>>> juju_backend

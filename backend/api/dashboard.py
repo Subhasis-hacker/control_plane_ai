@@ -6,7 +6,7 @@ from fastapi import APIRouter, Query
 from backend import database
 
 
-router = APIRouter(prefix="/dashboard", tags=["dashboard"])
+router = APIRouter(prefix="/v1/dashboard", tags=["dashboard"])
 
 
 @router.get("/overview")

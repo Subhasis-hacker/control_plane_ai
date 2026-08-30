@@ -57,10 +57,10 @@ function ReviewCard({ item, onDecision, dismissed }) {
 
       {/* Expanded */}
       {expanded && (
-        <div style={{ padding: '0 20px 20px', borderTop: '1px solid rgba(91,61,245,0.12)' }}>
+        <div style={{ padding: '0 20px 20px', borderTop: '1px solid rgba(168,0,232,0.12)' }}>
           <div style={{ paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
             {/* Rationale */}
-            <div style={{ padding: 14, borderRadius: 8, background: 'rgba(91,61,245,0.08)', border: '1px solid rgba(91,61,245,0.15)', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+            <div style={{ padding: 14, borderRadius: 8, background: 'rgba(168,0,232,0.08)', border: '1px solid rgba(168,0,232,0.15)', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
               <span style={{ fontWeight: 600, color: 'var(--primary-light)' }}>Rationale: </span>{item.decision_rationale}
             </div>
 
@@ -68,11 +68,11 @@ function ReviewCard({ item, onDecision, dismissed }) {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
               <div>
                 <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>Original Prompt</div>
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.7, padding: 12, borderRadius: 8, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', maxHeight: 120, overflowY: 'auto' }}>{item.prompt}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.7, padding: 12, borderRadius: 8, background: 'rgba(54,26,72,0.03)', border: '1px solid rgba(54,26,72,0.06)', maxHeight: 120, overflowY: 'auto' }}>{item.prompt}</div>
               </div>
               <div>
                 <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>AI Response</div>
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.7, padding: 12, borderRadius: 8, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', maxHeight: 120, overflowY: 'auto' }}>{item.response}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.7, padding: 12, borderRadius: 8, background: 'rgba(54,26,72,0.03)', border: '1px solid rgba(54,26,72,0.06)', maxHeight: 120, overflowY: 'auto' }}>{item.response}</div>
               </div>
             </div>
 
@@ -83,16 +83,18 @@ function ReviewCard({ item, onDecision, dismissed }) {
                 {Object.entries(item.detector_results).map(([name, result]) => (
                   <div key={name} style={{
                     padding: '10px 14px', borderRadius: 8, flex: '1 1 140px',
-                    background: result.triggered ? 'rgba(239,68,68,0.08)' : 'rgba(255,255,255,0.03)',
-                    border: `1px solid ${result.triggered ? 'rgba(239,68,68,0.25)' : 'rgba(255,255,255,0.06)'}`,
+                    background: result.triggered ? 'rgba(239,68,68,0.08)' : 'rgba(54,26,72,0.03)',
+                    border: `1px solid ${result.triggered ? 'rgba(239,68,68,0.25)' : 'rgba(54,26,72,0.06)'}`,
                   }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                       <span style={{ fontSize: 12, fontWeight: 600, color: result.triggered ? '#ef4444' : 'var(--text-secondary)' }}>{name.toUpperCase()}</span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{(result.confidence_score * 100).toFixed(0)}%</span>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{((result.score || result.confidence_score || 0) * 100).toFixed(0)}%</span>
                     </div>
-                    {result.triggered && result.findings.map((f, i) => (
+                    {result.triggered && (result.findings || (result.matches || []).map(m => ({ text_span: m }))).map((f, i) => (
                       <div key={i} style={{ fontSize: 11, color: '#f59e0b', marginBottom: 2 }}>
-                        ⚠ {f.finding_type}: "{f.text_span?.substring(0, 30)}"
+                        {typeof f === 'string'
+                          ? `⚠ ${f}`
+                          : `⚠ ${f.finding_type || f.type || 'match'}: "${(f.text_span || '').substring(0, 30)}"`}
                       </div>
                     ))}
                     {!result.triggered && <div style={{ fontSize: 11, color: '#10b981' }}>✓ No issues found</div>}
@@ -109,7 +111,7 @@ function ReviewCard({ item, onDecision, dismissed }) {
                 placeholder="Add reviewer notes (optional)..."
                 style={{
                   width: '100%', minHeight: 60, padding: 12, borderRadius: 8,
-                  background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(91,61,245,0.2)',
+                  background: 'rgba(54,26,72,0.04)', border: '1px solid rgba(168,0,232,0.2)',
                   color: 'var(--text-primary)', fontSize: 13, resize: 'vertical', fontFamily: 'Inter, sans-serif',
                   outline: 'none', marginBottom: 12,
                 }}
@@ -128,12 +130,45 @@ function ReviewCard({ item, onDecision, dismissed }) {
   );
 }
 
+function normalizeReviewItem(raw) {
+  let detectorResults = {};
+  if (raw.detector_results) {
+    try {
+      detectorResults = typeof raw.detector_results === 'string' ? JSON.parse(raw.detector_results) : raw.detector_results;
+    } catch { detectorResults = {}; }
+  }
+  const triggeredDetectors = Object.entries(detectorResults)
+    .filter(([, v]) => v && v.triggered === true)
+    .map(([name]) => name);
+  let metadata = {};
+  if (raw.metadata) {
+    try {
+      metadata = typeof raw.metadata === 'string' ? JSON.parse(raw.metadata) : raw.metadata;
+    } catch { metadata = {}; }
+  }
+  return {
+    ...raw,
+    audit_id: raw.id || raw.audit_id,
+    risk_score: raw.confidence ?? raw.risk_score ?? 0,
+    prompt: raw.prompt_preview || raw.prompt || '',
+    response: raw.response_preview || raw.response || '',
+    timestamp: raw.created_at || raw.timestamp || '',
+    use_case_id: raw.use_case_name || raw.use_case_slug || raw.use_case_id || '',
+    user_geography: metadata.user_geography || raw.user_geography || 'US',
+    decision_rationale: raw.decision_rationale || `${raw.action?.toUpperCase() || 'FLAG'}: Risk level ${raw.risk_level || 'unknown'} — confidence ${(raw.confidence ?? 0).toFixed(0)}%`,
+    triggered_detectors: triggeredDetectors,
+    detector_results: detectorResults,
+  };
+}
+
 export default function ReviewQueue({ onReviewCountChange }) {
   const [reviews, setReviews] = useState([]);
   const [dismissed, setDismissed] = useState(new Set());
 
   useEffect(() => {
-    API.getPendingReviews().then(r => setReviews(r.items)).catch(console.error);
+    API.getPendingReviews().then(r => {
+      setReviews((r.items || []).map(normalizeReviewItem));
+    }).catch(console.error);
   }, []);
 
   const handleDecision = (auditId) => {

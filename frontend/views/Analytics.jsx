@@ -10,7 +10,7 @@ import { Card, StatCard } from '../components/UI';
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div style={{ background: 'rgba(14,14,42,0.97)', border: '1px solid rgba(91,61,245,0.3)', borderRadius: 10, padding: '12px 16px', minWidth: 140 }}>
+    <div style={{ background: 'rgba(252,242,252,0.97)', border: '1px solid rgba(168,0,232,0.3)', borderRadius: 10, padding: '12px 16px', minWidth: 140 }}>
       <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 8 }}>{label}</div>
       {payload.map((p, i) => (
         <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, fontSize: 12, color: p.color || 'var(--text-secondary)', fontWeight: 500, marginBottom: 2 }}>
@@ -50,21 +50,21 @@ export default function Analytics() {
     'Avg Score': +(d.avg_score * 100).toFixed(1),
   })) : [];
 
-  const detectorColors = ['#818cf8', '#f59e0b', '#a78bfa', '#ef4444', '#10b981'];
+  const detectorColors = ['var(--accent-redact)', '#f59e0b', 'var(--accent-hallucination)', '#ef4444', '#10b981'];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }} className="animate-fade-in">
       {/* Period selector */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>All metrics for the selected period</div>
-        <div style={{ display: 'flex', gap: 4, background: 'rgba(14,14,42,0.8)', padding: 4, borderRadius: 10, border: '1px solid var(--border)' }}>
+        <div style={{ display: 'flex', gap: 4, background: 'rgba(252,242,252,0.8)', padding: 4, borderRadius: 10, border: '1px solid var(--border)' }}>
           {PERIODS.map(p => (
             <button key={p} onClick={() => setPeriod(p)} style={{
               padding: '7px 18px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif',
               background: period === p ? 'var(--primary)' : 'transparent',
               color: period === p ? '#fff' : 'var(--text-muted)',
               border: 'none', transition: 'all 0.15s',
-              boxShadow: period === p ? '0 0 12px rgba(91,61,245,0.4)' : 'none',
+              boxShadow: period === p ? '0 0 12px rgba(168,0,232,0.4)' : 'none',
             }}>{p}</button>
           ))}
         </div>
@@ -74,13 +74,13 @@ export default function Analytics() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16 }}>
         {metrics ? (
           <>
-            <StatCard title="Total Interactions" value={metrics.total_interactions.toLocaleString()} color="rgba(91,61,245,0.1)" />
+            <StatCard title="Total Interactions" value={metrics.total_interactions.toLocaleString()} color="rgba(168,0,232,0.1)" />
             <StatCard title="Precision" value={`${metrics.precision}%`} color="rgba(16,185,129,0.1)" />
             <StatCard title="Recall" value={`${metrics.recall}%`} color="rgba(129,140,248,0.1)" />
             <StatCard title="False Positive Rate" value={`${metrics.false_positive_rate}%`} color="rgba(245,158,11,0.1)" />
           </>
         ) : [...Array(4)].map((_, i) => (
-          <div key={i} style={{ height: 110, borderRadius: 14, background: 'rgba(91,61,245,0.08)', animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }} />
+          <div key={i} style={{ height: 110, borderRadius: 14, background: 'rgba(168,0,232,0.08)', animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }} />
         ))}
       </div>
 
@@ -93,8 +93,8 @@ export default function Analytics() {
             <AreaChart data={timeSeries} margin={{ left: -10, right: 10 }}>
               <defs>
                 <linearGradient id="totalGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#5B3DF5" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#5B3DF5" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#A800E8" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#A800E8" stopOpacity={0} />
                 </linearGradient>
                 <linearGradient id="flagGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.25} />
@@ -105,7 +105,7 @@ export default function Analytics() {
               <XAxis dataKey="label" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
               <YAxis tick={{ fontSize: 10 }} />
               <Tooltip content={<CustomTooltip />} />
-              <Area type="monotone" dataKey="total" stroke="#5B3DF5" fill="url(#totalGrad)" strokeWidth={2} name="Total" />
+              <Area type="monotone" dataKey="total" stroke="#A800E8" fill="url(#totalGrad)" strokeWidth={2} name="Total" />
               <Area type="monotone" dataKey="flagged" stroke="#f59e0b" fill="url(#flagGrad)" strokeWidth={2} strokeDasharray="4 2" name="Flagged" />
             </AreaChart>
           </ResponsiveContainer>
@@ -122,7 +122,7 @@ export default function Analytics() {
               <Tooltip content={<CustomTooltip />} />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <Bar dataKey="allowed" stackId="a" fill="#10b981" name="ALLOW" />
-              <Bar dataKey="redacted" stackId="a" fill="#818cf8" name="REDACT" />
+              <Bar dataKey="redacted" stackId="a" fill="var(--accent-redact)" name="REDACT" />
               <Bar dataKey="flagged" stackId="a" fill="#f59e0b" name="FLAG" />
               <Bar dataKey="blocked" stackId="a" fill="#ef4444" name="BLOCK" radius={[4,4,0,0]} />
             </BarChart>
@@ -160,7 +160,7 @@ export default function Analytics() {
               <Tooltip content={<CustomTooltip />} />
               <Bar dataKey="count" radius={[4,4,0,0]} name="Count">
                 {[...Array(10)].map((_, i) => (
-                  <Cell key={i} fill={i < 3 ? '#10b981' : i < 6 ? '#f59e0b' : i < 8 ? '#f97316' : '#ef4444'} />
+                  <Cell key={i} fill={i < 3 ? '#10b981' : i < 6 ? '#f59e0b' : i < 8 ? 'var(--accent-risk-orange)' : '#ef4444'} />
                 ))}
               </Bar>
             </BarChart>
@@ -194,7 +194,7 @@ export default function Analytics() {
               <YAxis tick={{ fontSize: 10 }} domain={[0, 40]} />
               <Tooltip content={<CustomTooltip />} />
               <ReferenceLine y={20} stroke="#f59e0b" strokeDasharray="4 4" label={{ value: 'Target 20%', fill: '#f59e0b', fontSize: 10 }} />
-              <Line type="monotone" dataKey="fp_rate" stroke="#818cf8" strokeWidth={2} dot={false} name="FP Rate %" fill="#818cf8" />
+              <Line type="monotone" dataKey="fp_rate" stroke="var(--accent-redact)" strokeWidth={2} dot={false} name="FP Rate %" fill="var(--accent-redact)" />
             </LineChart>
           </ResponsiveContainer>
         </Card>

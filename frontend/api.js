@@ -48,9 +48,9 @@ export const API = {
   updatePolicy:           (id, configJson)            => put(`/v1/policies/${id}`, { config_json: configJson }),
 
   // Simulator
-  simulateCheck:          (prompt, useCaseId, geography = 'US') => post('/v1/check/simulate', {
+  simulateCheck:          (prompt, useCaseSlug, geography = 'US') => post('/v1/check/simulate', {
                             prompt,
-                            use_case_id: useCaseId,
+                            use_case_slug: useCaseSlug,
                             metadata: { user_geography: geography },
                           }),
 

@@ -15,9 +15,13 @@ from backend.seed_data.demo_interactions import seed_demo_data
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
-    await database.initialize_schema()
-    if settings.auto_seed or settings.demo_mode:
-        await seed_demo_data()
+    try:
+        await database.initialize_schema()
+        if settings.auto_seed or settings.demo_mode:
+            await seed_demo_data()
+    except Exception as e:
+        import logging
+        logging.warning(f"Database unavailable, running without DB: {e}")
     yield
     await database.close_pool()
 
